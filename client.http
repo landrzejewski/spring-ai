@@ -647,3 +647,108 @@ Content-Type: application/json
 ###
 
 GET http://localhost:8080/structured/schema
+
+###
+
+# Decision models (pl.training.decisions): typed probabilistic answers instead of text.
+# "jev" calls the System One API (requires TYPESAFE_API_KEY), "llm" imitates the same contract with ChatClient.
+POST http://localhost:8080/decisions/llm
+Content-Type: application/json
+
+{
+  "state": "I was charged twice for my March invoice and nobody answers my emails. If this is not fixed this week I am moving to another provider.",
+  "questions": {
+    "intent": {
+      "type": "choice",
+      "instructions": "What does the customer want?",
+      "criteria": {
+        "refund": "money back for a charge",
+        "cancellation": "end the subscription now",
+        "information": "an explanation, no action requested"
+      }
+    },
+    "sentiment": {
+      "type": "score",
+      "instructions": "How negative is the message?",
+      "criteria": ["neutral", "mildly annoyed", "angry", "furious"]
+    },
+    "mentionsInvoice": {
+      "type": "noul",
+      "instructions": "The message refers to a specific invoice."
+    }
+  }
+}
+
+###
+
+POST http://localhost:8080/decisions/jev
+Content-Type: application/json
+
+{
+  "state": "I was charged twice for my March invoice and nobody answers my emails. If this is not fixed this week I am moving to another provider.",
+  "questions": {
+    "intent": {
+      "type": "choice",
+      "instructions": "What does the customer want?",
+      "criteria": {
+        "refund": "money back for a charge",
+        "cancellation": "end the subscription now",
+        "information": "an explanation, no action requested"
+      }
+    }
+  }
+}
+
+###
+
+# Structured state: the decision is made over program state, not prose
+POST http://localhost:8080/decisions/compare
+Content-Type: application/json
+
+{
+  "state": {
+    "order": { "id": "A-1042", "total": 1899.00, "currency": "PLN", "items": 1 },
+    "customer": { "accountAgeDays": 2, "previousOrders": 0, "country": "PL" },
+    "payment": { "cardCountry": "NG", "attemptsLastHour": 4, "billingMatchesShipping": false }
+  },
+  "questions": {
+    "fraud": {
+      "type": "noul",
+      "instructions": "The order is likely fraudulent.",
+      "criteria": { "true": "signals typical of card testing or stolen cards", "false": "an ordinary first purchase" }
+    },
+    "action": {
+      "type": "choice",
+      "instructions": "What should the shop do with the order?",
+      "criteria": { "accept": null, "manual_review": null, "reject": null }
+    }
+  }
+}
+
+###
+
+# The policy (route / escalate / human review) is code; the model only supplies distributions
+POST http://localhost:8080/decisions/triage
+Content-Type: application/json
+
+{
+  "userPromptText": "Since this morning nobody in our company can log in, the app shows error 500. We pay for the enterprise plan and this is unacceptable - we are already talking to your competitor."
+}
+
+###
+
+POST http://localhost:8080/decisions/triage
+Content-Type: application/json
+
+{
+  "userPromptText": "Hi, quick question - is it possible to add a second user to my account, or do I need a different plan?"
+}
+
+###
+
+POST http://localhost:8080/decisions/triage?model=jev
+Content-Type: application/json
+
+{
+  "userPromptText": "Since this morning nobody in our company can log in, the app shows error 500. We pay for the enterprise plan and this is unacceptable - we are already talking to your competitor."
+}

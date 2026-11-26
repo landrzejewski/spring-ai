@@ -139,3 +139,8 @@ logging:
     io.modelcontextprotocol: DEBUG
 mcp-search:
   token: ${MCP_TOKEN}
+# System One decision models (Jev) - pl.training.decisions; without a key /decisions/jev returns a message instead of an answer
+typesafe:
+  base-url: https://api.typesafe.ai
+  api-key: ${TYPESAFE_API_KEY:}
+  model: ${TYPESAFE_MODEL:jev-latest}
